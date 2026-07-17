@@ -1,10 +1,11 @@
+import { readCategoryCover, readProjectImages } from '@/lib/images';
 import type { Category, Layout, Project, Shot } from './types';
 
 /* ------------------------------------------------------------------ */
 /*  CATÉGORIES                                                         */
 /* ------------------------------------------------------------------ */
 
-export const categories: Category[] = [
+const categoryList: (Omit<Category, 'cover'> & { cover?: string | null })[] = [
   {
     slug: 'fashion-brands',
     title: { fr: 'Fashion & Brands', en: 'Fashion & Brands' },
@@ -13,7 +14,6 @@ export const categories: Category[] = [
       en: 'Fashion photography, campaigns, editorials, lookbooks and visual content for independent and established brands.',
     },
     // Remplacer par la couverture de la catégorie Fashion & Brands
-    cover: null, // ex : '/images/categories/fashion-brands.jpg'
   },
   {
     slug: 'nightlife',
@@ -22,7 +22,6 @@ export const categories: Category[] = [
       fr: 'Reportages de soirées, clubs, DJ sets, concerts, coulisses et événements nocturnes.',
       en: 'Nightlife photography covering clubs, DJ sets, concerts, backstage moments and night events.',
     },
-    cover: null, // ex : '/images/categories/nightlife.jpg'
   },
   {
     slug: 'corporate-events',
@@ -31,7 +30,6 @@ export const categories: Category[] = [
       fr: "Reportages d'entreprise, conférences, séminaires, lancements, soirées professionnelles et événements institutionnels.",
       en: 'Corporate photography for conferences, seminars, launches, professional gatherings and institutional events.',
     },
-    cover: null, // ex : '/images/categories/corporate-events.jpg'
   },
   {
     slug: 'sport',
@@ -40,7 +38,6 @@ export const categories: Category[] = [
       fr: "Photographie sportive centrée sur le mouvement, l'intensité, l'effort et les émotions.",
       en: 'Sports photography focused on movement, intensity, effort and emotion.',
     },
-    cover: null, // ex : '/images/categories/sport.jpg'
   },
   {
     slug: 'hospitality-interiors',
@@ -49,7 +46,6 @@ export const categories: Category[] = [
       fr: "Photographie pour hôtels, restaurants, architectes, décorateurs, lieux de vie et projets d'aménagement intérieur.",
       en: 'Photography for hotels, restaurants, architects, interior designers, lifestyle venues and interior projects.',
     },
-    cover: null, // ex : '/images/categories/hospitality-interiors.jpg'
   },
   {
     slug: 'personal-work',
@@ -58,38 +54,59 @@ export const categories: Category[] = [
       fr: 'Une sélection de photographies personnelles autour de la rue, du portrait, du voyage, du mouvement et de la lumière.',
       en: 'A personal selection exploring street photography, portraiture, travel, movement and light.',
     },
-    cover: null, // ex : '/images/categories/personal-work.jpg'
   },
 ];
 
 /* ------------------------------------------------------------------ */
-/*  RYTHME DES PAGES PROJET                                            */
+/*  IMAGES : lecture automatique des dossiers                          */
 /* ------------------------------------------------------------------ */
 
 /**
- * Séquence de mise en page appliquée aux 12 emplacements d'un projet.
- * Modifie librement cet ordre, ou surcharge image par image dans un projet.
+ * Les couvertures de catégories sont lues dans /public/images/categories/.
+ * Dépose fashion-brands.jpg, nightlife.jpg, sport.jpg, etc.
+ */
+export const categories: Category[] = categoryList.map((c) => ({
+  ...c,
+  cover: c.cover ?? readCategoryCover(c.slug),
+}));
+
+/**
+ * Séquence de mise en page appliquée aux images d'un projet, dans l'ordre.
+ * Modifie librement cet ordre : c'est lui qui donne le rythme de magazine.
  */
 const RHYTHM: Layout[] = [
   'full', 'duo', 'duo', 'solo', 'trio', 'trio',
   'trio', 'wide', 'duo', 'duo', 'solo', 'full',
 ];
 
+/** Douze emplacements gris, affichés tant que le dossier du projet est vide. */
+const emptySlots = (): Shot[] =>
+  Array.from({ length: 12 }, (_, i) => ({ src: null, layout: RHYTHM[i % RHYTHM.length] }));
+
+type Draft = Omit<Project, 'shots' | 'cover' | 'hero'> & {
+  cover?: string | null;
+  hero?: string | null;
+  shots?: Shot[];
+};
+
 /**
- * Crée les emplacements d'images d'un projet.
- * `src: null` affiche un cadre gris « Ajouter une photographie ici ».
- * Pour publier une photo : dépose le fichier dans
- * /public/images/projects/<slug>/01.jpg puis remplace null par le chemin.
+ * Construit un projet à partir des fichiers réellement présents dans
+ * /public/images/projects/<slug>/. Rien à écrire ici quand tu ajoutes des photos.
  */
-function shots(slug: string, count = 12): Shot[] {
-  return Array.from({ length: count }, (_, i) => ({
-    src: null, // `/images/projects/${slug}/${String(i + 1).padStart(2, '0')}.jpg`
+const project = (p: Draft): Project => {
+  const found = readProjectImages(p.slug);
+  const gallery: Shot[] = found.gallery.map((src, i) => ({
+    src,
     layout: RHYTHM[i % RHYTHM.length],
   }));
-}
 
-type Draft = Omit<Project, 'shots'> & { shots?: Shot[] };
-const project = (p: Draft): Project => ({ ...p, shots: p.shots ?? shots(p.slug) });
+  return {
+    ...p,
+    cover: p.cover ?? found.cover,
+    hero: p.hero ?? found.hero ?? found.cover,
+    shots: p.shots ?? (gallery.length > 0 ? gallery : emptySlots()),
+  };
+};
 
 /* ------------------------------------------------------------------ */
 /*  PROJETS                                                            */
@@ -111,8 +128,6 @@ export const projects: Project[] = [
       en: 'A series made for Rama Harmony, built on natural light and material. The images look for the right gesture rather than the pose.',
     },
     credits: { fr: 'Photographie : Daguerzin', en: 'Photography: Daguerzin' },
-    cover: null, // '/images/projects/rama-harmony/cover.jpg'
-    hero: null, // '/images/projects/rama-harmony/hero.jpg'
   }),
   project({
     slug: '3ein-studio',
@@ -127,8 +142,6 @@ export const projects: Project[] = [
       fr: 'Lookbook studio pour 3EIN. Fonds neutres, cadrages serrés, une garde-robe racontée pièce par pièce.',
       en: 'Studio lookbook for 3EIN. Neutral backdrops, tight framing, a wardrobe told piece by piece.',
     },
-    cover: null,
-    hero: null,
   }),
   project({
     slug: 'imprevu',
@@ -142,8 +155,6 @@ export const projects: Project[] = [
       fr: "Campagne tournée en extérieur, au fil de la journée. Une série sur le mouvement et l'imprévu, comme son nom l'indique.",
       en: 'An outdoor campaign shot across a single day. A series about movement and the unplanned, as the name suggests.',
     },
-    cover: null,
-    hero: null,
   }),
   project({
     slug: 'future-brand-project-01',
@@ -154,8 +165,6 @@ export const projects: Project[] = [
     year: 2026,
     draft: true,
     description: { fr: 'Projet à venir.', en: 'Upcoming project.' },
-    cover: null,
-    hero: null,
   }),
   project({
     slug: 'future-brand-project-02',
@@ -166,8 +175,6 @@ export const projects: Project[] = [
     year: 2026,
     draft: true,
     description: { fr: 'Projet à venir.', en: 'Upcoming project.' },
-    cover: null,
-    hero: null,
   }),
   project({
     slug: 'future-brand-project-03',
@@ -178,8 +185,6 @@ export const projects: Project[] = [
     year: 2026,
     draft: true,
     description: { fr: 'Projet à venir.', en: 'Upcoming project.' },
-    cover: null,
-    hero: null,
   }),
 
   /* ---------- Nightlife ---------- */
@@ -195,8 +200,6 @@ export const projects: Project[] = [
       fr: 'Une nuit complète, du soundcheck à la sortie. Reportage à la lumière du lieu, sans flash direct.',
       en: 'A full night, from soundcheck to closing. Reportage shot on the room’s own light, no direct flash.',
     },
-    cover: null, // '/images/projects/nightlife-project-01/cover.jpg'
-    hero: null,
   }),
   project({
     slug: 'nightlife-project-02',
@@ -206,8 +209,6 @@ export const projects: Project[] = [
     country: { fr: 'France', en: 'France' },
     year: 2025,
     description: { fr: 'Texte à écrire.', en: 'Copy to be written.' },
-    cover: null,
-    hero: null,
   }),
   project({
     slug: 'nightlife-project-03',
@@ -217,8 +218,6 @@ export const projects: Project[] = [
     country: { fr: 'France', en: 'France' },
     year: 2025,
     description: { fr: 'Texte à écrire.', en: 'Copy to be written.' },
-    cover: null,
-    hero: null,
   }),
   project({
     slug: 'nightlife-project-04',
@@ -229,8 +228,6 @@ export const projects: Project[] = [
     year: 2026,
     draft: true,
     description: { fr: 'Projet à venir.', en: 'Upcoming project.' },
-    cover: null,
-    hero: null,
   }),
 
   /* ---------- Corporate Events ---------- */
@@ -242,8 +239,6 @@ export const projects: Project[] = [
     country: { fr: 'France', en: 'France' },
     year: 2025,
     description: { fr: 'Texte à écrire.', en: 'Copy to be written.' },
-    cover: null,
-    hero: null,
   }),
   project({
     slug: 'corporate-event-02',
@@ -253,8 +248,6 @@ export const projects: Project[] = [
     country: { fr: 'France', en: 'France' },
     year: 2025,
     description: { fr: 'Texte à écrire.', en: 'Copy to be written.' },
-    cover: null,
-    hero: null,
   }),
   project({
     slug: 'corporate-event-03',
@@ -265,8 +258,6 @@ export const projects: Project[] = [
     year: 2026,
     draft: true,
     description: { fr: 'Projet à venir.', en: 'Upcoming project.' },
-    cover: null,
-    hero: null,
   }),
 
   /* ---------- Sport ---------- */
@@ -282,8 +273,6 @@ export const projects: Project[] = [
       fr: "Le jeu vu depuis la touche : la vitesse, la boue, l'attente et les quelques secondes qui décident d'un match.",
       en: 'The game from the touchline: speed, mud, waiting, and the few seconds that decide a match.',
     },
-    cover: null,
-    hero: null,
   }),
   project({
     slug: 'surf',
@@ -296,8 +285,6 @@ export const projects: Project[] = [
       fr: "Sessions de lever du jour, à l'eau et depuis la plage.",
       en: 'Dawn sessions, shot from the water and from the beach.',
     },
-    cover: null,
-    hero: null,
   }),
   project({
     slug: 'training',
@@ -308,8 +295,6 @@ export const projects: Project[] = [
     year: 2026,
     draft: true,
     description: { fr: 'Projet à venir.', en: 'Upcoming project.' },
-    cover: null,
-    hero: null,
   }),
   project({
     slug: 'sports-portraits',
@@ -322,8 +307,6 @@ export const projects: Project[] = [
       fr: "Portraits d'athlètes, avant et après l'effort.",
       en: 'Portraits of athletes, before and after the effort.',
     },
-    cover: null,
-    hero: null,
   }),
 
   /* ---------- Hospitality & Interiors ---------- */
@@ -340,8 +323,6 @@ export const projects: Project[] = [
       fr: "Reportage sur un lodge posé au-dessus du lac. Lumière du lieu, matières brutes, vie quotidienne du site.",
       en: 'A reportage on a lodge set above the lake. Ambient light, raw materials, the daily life of the place.',
     },
-    cover: null,
-    hero: null,
   }),
   project({
     slug: 'solta-studio',
@@ -356,8 +337,6 @@ export const projects: Project[] = [
       fr: "Un intérieur photographié au fil des heures, pour montrer comment l'espace change avec la lumière.",
       en: 'An interior photographed hour by hour, to show how the space changes with the light.',
     },
-    cover: null,
-    hero: null,
   }),
   project({
     slug: 'hospitality-project-03',
@@ -368,8 +347,6 @@ export const projects: Project[] = [
     year: 2026,
     draft: true,
     description: { fr: 'Projet à venir.', en: 'Upcoming project.' },
-    cover: null,
-    hero: null,
   }),
   project({
     slug: 'interior-project-04',
@@ -380,8 +357,6 @@ export const projects: Project[] = [
     year: 2026,
     draft: true,
     description: { fr: 'Projet à venir.', en: 'Upcoming project.' },
-    cover: null,
-    hero: null,
   }),
 
   /* ---------- Personal Work ---------- */
@@ -396,8 +371,6 @@ export const projects: Project[] = [
       fr: 'Une série continue, sans commande, faite au fil des trajets.',
       en: 'An ongoing series, unassigned, made along the way.',
     },
-    cover: null,
-    hero: null,
   }),
   project({
     slug: 'portraits',
@@ -410,8 +383,6 @@ export const projects: Project[] = [
       fr: 'Portraits réalisés en lumière naturelle, souvent en une seule prise.',
       en: 'Portraits made in natural light, often in a single take.',
     },
-    cover: null,
-    hero: null,
   }),
   project({
     slug: 'long-exposure',
@@ -424,8 +395,6 @@ export const projects: Project[] = [
       fr: 'Poses longues : ce que le temps laisse sur le capteur quand tout bouge.',
       en: 'Long exposures: what time leaves on the sensor when everything moves.',
     },
-    cover: null,
-    hero: null,
   }),
   project({
     slug: 'travel',
@@ -438,8 +407,6 @@ export const projects: Project[] = [
       fr: 'Carnet de voyage, tenu au boîtier.',
       en: 'A travel notebook, kept with a camera.',
     },
-    cover: null,
-    hero: null,
   }),
 ];
 

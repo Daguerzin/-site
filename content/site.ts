@@ -14,8 +14,9 @@ export const contact = {
 
 /**
  * Média principal de la page d'accueil.
- * Dépose ton fichier dans /public/images/home/ puis renseigne le chemin.
- * `video` a la priorité sur `hero` si les deux sont renseignés.
+ * Normalement tu n'as rien à écrire ici : le site prend tout seul ce qui se
+ * trouve dans /public/images/home/. Ces deux lignes servent uniquement à
+ * forcer un fichier précis si le dossier en contient plusieurs.
  */
 export const homeMedia: { hero: string | null; video: string | null } = {
   hero: null, // '/images/home/hero-placeholder.jpg'

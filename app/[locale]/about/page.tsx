@@ -6,6 +6,7 @@ import { categories } from '@/content/projects';
 import { showBackground } from '@/content/site';
 import type { Locale } from '@/content/types';
 import { alternates, t } from '@/lib/i18n';
+import { readPortrait } from '@/lib/images';
 
 export function generateMetadata({ params }: { params: { locale: string } }): Metadata {
   const fr = params.locale === 'fr';
@@ -31,9 +32,9 @@ export default function AboutPage({ params }: { params: { locale: Locale } }) {
 
       <div className="mt-16 grid grid-cols-1 gap-12 md:mt-24 md:grid-cols-12 md:gap-16">
         <Reveal className="md:col-span-6 lg:col-span-5">
-          {/* Remplacer cette image par le portrait : /images/about/daguerzin-portrait.jpg */}
+          {/* Portrait : dépose simplement ton fichier dans /public/images/about/ */}
           <Frame
-            src={null} // '/images/about/daguerzin-portrait.jpg'
+            src={readPortrait()}
             alt={locale === 'fr' ? 'Portrait de Daguerzin' : 'Portrait of Daguerzin'}
             ratio="aspect-[4/5]"
             sizes="(max-width: 768px) 100vw, 40vw"

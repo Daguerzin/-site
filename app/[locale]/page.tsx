@@ -6,6 +6,7 @@ import ProjectCard from '@/components/ProjectCard';
 import CategoryTile from '@/components/CategoryTile';
 import { categories, featuredProjects } from '@/content/projects';
 import { homeMedia } from '@/content/site';
+import { readHomeMedia } from '@/lib/images';
 import type { Locale } from '@/content/types';
 import { alternates, t } from '@/lib/i18n';
 
@@ -38,24 +39,29 @@ export default function Home({ params }: { params: { locale: Locale } }) {
   const d = t(locale);
   const selected = featuredProjects().slice(0, 4);
 
+  // Média d'accueil : ce qui est posé dans /public/images/home/ est utilisé
+  // automatiquement. homeMedia (content/site.ts) permet de forcer un choix.
+  const found = readHomeMedia();
+  const media = { hero: homeMedia.hero ?? found.hero, video: homeMedia.video ?? found.video };
+
   return (
     <>
       {/* ---------------- HERO ---------------- */}
       <section className="relative -mt-16 h-[92svh] min-h-[560px] w-full md:-mt-20">
         {/* Remplacer ce média par la photographie ou la vidéo d'accueil (content/site.ts → homeMedia) */}
-        {homeMedia.video ? (
+        {media.video ? (
           <video
             className="absolute inset-0 h-full w-full object-cover"
-            src={homeMedia.video}
+            src={media.video}
             autoPlay
             muted
             loop
             playsInline
-            poster={homeMedia.hero ?? undefined}
+            poster={media.hero ?? undefined}
           />
         ) : (
           <Frame
-            src={homeMedia.hero}
+            src={media.hero}
             alt={locale === 'fr' ? 'Photographie d’accueil' : 'Home photograph'}
             ratio="h-full w-full"
             sizes="100vw"
